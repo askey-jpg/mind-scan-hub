@@ -1,0 +1,6 @@
+services:
+  - type: web
+    name: mind-scan
+    runtime: static
+    staticPublishPath: public
+    buildCommand: echo ok
