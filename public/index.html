@@ -18,6 +18,12 @@ a.card:hover,a.card:focus-visible{transform:translateY(-4px);border-color:#ff6ec
 .pro{margin-top:34px;text-align:center}.pro a{color:#14102e;background:#ffffff;padding:12px 24px;border-radius:999px;font-weight:700;text-decoration:none;display:inline-block}
 .pro small{display:block;margin-top:10px;color:#c9c2ee}
 footer{margin-top:36px;color:#9a93c4;font-size:13px;text-align:center;max-width:620px}
+.wake{position:fixed;inset:0;display:none;align-items:center;justify-content:center;background:#0a0820e6;backdrop-filter:blur(6px);padding:20px;z-index:9}
+.wake.on{display:flex}.wake .box{width:min(420px,100%);text-align:center;padding:30px 24px;border-radius:20px;border:1px solid #ffffff26;background:linear-gradient(160deg,#2a1458,#14102e)}
+.wake h2{margin:14px 0 6px;font-size:24px}.wake p{margin:0 0 18px;color:#c9c2ee}
+.spin{width:54px;height:54px;margin:0 auto;border-radius:50%;border:5px solid #ffffff22;border-top-color:#ff6ec7;animation:sp 1s linear infinite}@keyframes sp{to{transform:rotate(360deg)}}
+.bar{height:8px;border-radius:99px;background:#ffffff1a;overflow:hidden}.bar i{display:block;height:100%;width:0;background:linear-gradient(90deg,#ff6ec7,#a66bff,#4fd8ff);transition:width .5s linear}
+.wake small{display:block;margin-top:14px;color:#9a93c4}.wake button{margin-top:16px;background:none;border:1px solid #ffffff40;color:#eef0ff;padding:8px 16px;border-radius:999px;font:inherit;cursor:pointer}
 </style></head><body>
 <svg class="logo" viewBox="0 0 100 100" role="img" aria-label="MIND-SCAN logo"><defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ff6ec7"/><stop offset=".55" stop-color="#a66bff"/><stop offset="1" stop-color="#4fd8ff"/></linearGradient><linearGradient id="m" x1="0" x2="1"><stop offset="0" stop-color="#fff"/><stop offset="1" stop-color="#ffc2ea"/></linearGradient></defs>
 <circle cx="50" cy="50" r="40" fill="none" stroke="#ffffff22" stroke-width="3"/><path d="M26 33 A40 40 0 1 1 18 62" fill="none" stroke="url(#g)" stroke-width="5" stroke-linecap="round" transform="rotate(8 50 50)"/><circle cx="26" cy="33" r="3.6" fill="#4fd8ff" transform="rotate(8 50 50)"/>
@@ -25,10 +31,52 @@ footer{margin-top:36px;color:#9a93c4;font-size:13px;text-align:center;max-width:
 <h1>MIND-SCAN <span>Pro</span></h1>
 <p class="sub">Story-style A-level revision, with a strict AI examiner that quotes proof for every mark. Pick your subject. The first lesson is free.</p>
 <div class="cards">
-<a class="card" href="https://mind-scan-pro.onrender.com/"><div class="tag">AQA · 7182</div><h2>Psychology</h2><p>Lessons, flashcards and 16-mark essay marking for A-level Psychology.</p><span class="go">Open Psychology →</span></a>
-<a class="card" href="https://mind-scan-econ.onrender.com/"><div class="tag">Edexcel B · 9EB0</div><h2>Economics</h2><p>Diagram slideshows, 4 to 20-mark questions and AI marking for A-level Economics.</p><span class="go">Open Economics →</span></a>
+<a class="card" data-app="pro" data-name="Psychology" href="https://mind-scan-pro.onrender.com/"><div class="tag">AQA · 7182</div><h2>Psychology</h2><p>Lessons, flashcards and 16-mark essay marking for A-level Psychology.</p><span class="go">Open Psychology →</span></a>
+<a class="card" data-app="econ" data-name="Economics" href="https://mind-scan-econ.onrender.com/"><div class="tag">Edexcel B · 9EB0</div><h2>Economics</h2><p>Diagram slideshows, 4 to 20-mark questions and AI marking for A-level Economics.</p><span class="go">Open Economics →</span></a>
 </div>
 <p class="soon">More subjects coming soon.</p>
 <div class="pro"><a href="https://mind-scan-pro.onrender.com/buy">Subscribe · from £9.99 a month</a><small>1 subject £9.99 · both subjects £12.99 · prices include VAT · cancel any time</small></div>
 <footer>MIND-SCAN is an independent revision tool. It is not affiliated with, endorsed by or connected to AQA or Pearson Edexcel. AI marks are practice feedback, not official grades.</footer>
+<div class="wake" id="wake" role="dialog" aria-live="polite"><div class="box"><div class="spin"></div><h2 id="wakeTitle">Waking up…</h2><p>MIND-SCAN naps when nobody is studying. It is booting up for you now, this only happens on the first visit in a while.</p><div class="bar"><i id="wakeBar"></i></div><small id="wakeNote">Usually 20 to 50 seconds.</small><button id="wakeGo" type="button">Open it now anyway</button></div></div>
+<script>
+// Free hosting puts the subject apps to sleep after 15 quiet minutes. This page is always awake,
+// so it quietly wakes both apps the moment someone lands here. By the time they pick a subject,
+// the app is usually ready. If it is not, a friendly waiting screen shows instead of a blank page.
+(function(){
+  var APPS={pro:"https://mind-scan-pro.onrender.com",econ:"https://mind-scan-econ.onrender.com"};
+  var ready={},polling={};
+  function ping(k){
+    return fetch(APPS[k]+"/healthz?t="+Date.now(),{cache:"no-store"})
+      .then(function(r){return r.ok&&r.json();}).then(function(j){if(j&&j.ok)ready[k]=true;return !!ready[k];})
+      .catch(function(){return false;});
+  }
+  function poll(k){
+    if(ready[k]||polling[k])return;polling[k]=true;
+    var tries=0;(function loop(){ping(k).then(function(ok){if(ok||++tries>40){polling[k]=false;return;}setTimeout(loop,3000);});})();
+  }
+  Object.keys(APPS).forEach(poll);
+  var wake=document.getElementById("wake"),bar=document.getElementById("wakeBar"),title=document.getElementById("wakeTitle"),note=document.getElementById("wakeNote"),goBtn=document.getElementById("wakeGo");
+  var target=null,timer=null;
+  function go(){if(!target)return;clearInterval(timer);var u=target;target=null;location.href=u;}
+  goBtn.onclick=go;
+  window.addEventListener("pageshow",function(){wake.classList.remove("on");clearInterval(timer);target=null;});
+  document.querySelectorAll("a.card[data-app]").forEach(function(a){
+    a.addEventListener("click",function(e){
+      var k=a.getAttribute("data-app");
+      if(ready[k]||e.metaKey||e.ctrlKey||e.shiftKey)return;
+      e.preventDefault();target=a.href;
+      title.textContent="Waking up "+a.getAttribute("data-name")+"…";note.textContent="Usually 20 to 50 seconds.";
+      wake.classList.add("on");poll(k);
+      var t0=Date.now(),MAX=75000;bar.style.width="0";
+      clearInterval(timer);timer=setInterval(function(){
+        var s=(Date.now()-t0)/1000;bar.style.width=Math.min(95,s/50*95)+"%";
+        if(s>40)note.textContent="Nearly there, thanks for waiting.";
+        if(ready[k]){bar.style.width="100%";setTimeout(go,250);clearInterval(timer);}
+        else if(Date.now()-t0>MAX)go();
+        else if(!polling[k])poll(k);
+      },500);
+    });
+  });
+})();
+</script>
 </body></html>
